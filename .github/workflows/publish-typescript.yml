@@ -1,0 +1,63 @@
+name: publish-typescript
+
+# 发布 TypeScript 包：推 typescript/vX.Y.Z tag 即构建并发布到 npm。
+# 与同组织其他 toolkit 仓（quanttide-learn-toolkit 等）同一口径：版本号取自 package.json，
+# tag 与 package.json 不一致直接失败；发完轮询 tarball 可下载才算完——使用方 install 不会踩 notarget。
+
+on:
+  push:
+    tags:
+      - 'typescript/v*'
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/typescript
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+          cache: npm
+          cache-dependency-path: packages/typescript/package-lock.json
+
+      - name: 校验版本与 CHANGELOG
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#typescript/v}"
+          test "$(node -p "require('./package.json').version")" = "$VERSION" || {
+            echo "package.json 版本与 tag $RELEASE_TAG 不一致" >&2; exit 1; }
+          grep -Fq "## \[v$VERSION\]" CHANGELOG.md || grep -Fq "## \[$VERSION\]" CHANGELOG.md || {
+            echo "CHANGELOG 缺 $VERSION 条目" >&2; exit 1; }
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+      - run: npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_API_TOKEN }}
+
+      - name: 确认 tarball 可安装
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          VERSION="${RELEASE_TAG#typescript/v}"
+          NAME=$(node -p "require('./package.json').name")
+          URL="https://registry.npmjs.org/${NAME}/-/${NAME}-${VERSION}.tgz"
+          for i in $(seq 1 20); do
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' "$URL")
+            echo "attempt ${i}: ${CODE} ${URL}"
+            [ "$CODE" = "200" ] && exit 0
+            sleep 30
+          done
+          echo "::error::tarball 未在 10 分钟内可用，使用方 install 会失败"
+          exit 1
