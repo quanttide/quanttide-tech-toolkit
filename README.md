@@ -26,3 +26,11 @@
 
 `ConsultSolution` 的验收标准不单独存字段：正文「验收」段的任务列表条目（`- [ ] 原文`）就是标准，
 判定记录按原文落 key——标准改了原文，旧判定不再计数。各语言包都提供必填校验与标准提取。
+
+## 发布
+
+| 包 | 发布方式 | 标识 |
+|----|---------|------|
+| TypeScript | 推 tag → `publish-typescript` 工作流发布 npm（`quanttide-tech`），发完轮询 tarball 可下载 | `typescript/vX.Y.Z` |
+| Go | 推 tag 即可被 `go get` 取到（子目录模块，tag 带全路径前缀） | `packages/go/vX.Y.Z` |
+| Dart / Rust / Python | 暂未发到 pub.dev / crates.io / PyPI；使用方走 git / 路径依赖 | — |
