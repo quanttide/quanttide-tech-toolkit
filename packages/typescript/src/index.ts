@@ -3,3 +3,9 @@
  */
 
 export const version = '0.1.0';
+
+export {
+  type ConsultSolution,
+  criteriaOf,
+  isConsultSolution,
+} from './consult-solution.js';

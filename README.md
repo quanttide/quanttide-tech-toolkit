@@ -15,3 +15,14 @@
 | TypeScript | [`packages/typescript`](packages/typescript) | npm 包 `quanttide-tech`，tsc + vitest，ESM |
 
 各语言包独立演进，共用仓库版本号各自管理（见各自 CHANGELOG）。
+
+## 模型
+
+跨语言共用的数据契约，各语言包同名实现（字段与方法一致，取该语言惯用写法）：
+
+| 模型 | 含义 | 字段 |
+|------|------|------|
+| `ConsultSolution` | 咨询解决方案契约——一个方案一篇文档 | `name`（标识）/ `title` / `description` / `content`（markdown，正文四段：需求、意图、方案、验收） |
+
+`ConsultSolution` 的验收标准不单独存字段：正文「验收」段的任务列表条目（`- [ ] 原文`）就是标准，
+判定记录按原文落 key——标准改了原文，旧判定不再计数。各语言包都提供必填校验与标准提取。
